@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Satellite Tracker</title>
+  <meta name="description" content="Interactive 3D orbital tracker with live CelesTrak SGP4 propagation, realistic day/night Earth, Moon, and Solar System views." />
+  <meta property="og:title" content="Satellite Tracker" />
+  <meta property="og:description" content="Interactive 3D orbital tracker with live CelesTrak SGP4 propagation, realistic day/night Earth, Moon, and Solar System views." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="canvas-container" aria-label="3D Space Viewport"></div>
+  <div id="planet-labels" aria-hidden="true"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-spinner"></div>
+    <div class="loading-title">Initializing Orbital View</div>
+    <div id="loading-status" class="loading-status">Loading planetary textures...</div>
+  </div>
+
+  <!-- Top Control Bar -->
+  <header id="top-bar">
+    <div class="top-row">
+      <div class="brand-group">
+        <h1 class="app-title">Satellite Tracker</h1>
+        <span id="object-count" class="object-count">Loading catalog...</span>
+      </div>
+
+      <div class="search-wrap">
+        <input
+          id="sat-search"
+          type="text"
+          placeholder="Search name or NORAD ID..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search satellites by name or NORAD ID"
+        />
+        <button id="search-clear" type="button" aria-label="Clear search">&times;</button>
+        <div id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <div class="telemetry-meta">
+        <span id="ai-status" class="ai-badge is-empty">AI results: not loaded yet</span>
+        <span id="ai-counts" class="ai-badge is-empty" hidden></span>
+        <span id="utc-clock" class="utc-clock">--:--:-- UTC</span>
+        <span id="fps-readout" class="fps-readout">-- FPS · 1.0x</span>
+        <button id="btn-toggle-hud" class="hud-btn hud-collapse-btn" type="button" aria-expanded="true">&#9650; Hide</button>
+      </div>
+    </div>
+
+    <div class="hud-collapsible" id="hud-collapsible">
+      <div class="actions-row">
+        <button id="btn-upload-csv" class="hud-btn action-btn" type="button">Upload CSV</button>
+        <input id="csv-file-input" type="file" accept=".csv,.txt,.tle" hidden />
+        <button id="btn-data-table" class="hud-btn action-btn" type="button">Data table</button>
+        <button id="btn-add-sat" class="hud-btn action-btn" type="button">Add satellite</button>
+        <button id="btn-reset-default" class="hud-btn action-btn" type="button">Reset to default</button>
+      </div>
+
+      <div class="controls-row">
+        <!-- View Selector -->
+        <div class="btn-group" role="group" aria-label="Camera View">
+          <button class="hud-btn active" data-view="earth" type="button">Earth</button>
+          <button class="hud-btn" data-view="moon" type="button">Moon</button>
+          <button class="hud-btn" data-view="solar" type="button">Solar System</button>
+        </div>
+
+        <!-- Time Multiplier -->
+        <div class="btn-group" role="group" aria-label="Simulation Speed">
+          <button class="hud-btn" data-speed="0" type="button">Pause</button>
+          <button class="hud-btn active" data-speed="1" type="button">1x</button>
+          <button class="hud-btn" data-speed="10" type="button">10x</button>
+          <button class="hud-btn" data-speed="100" type="button">100x</button>
+          <button class="hud-btn" data-speed="1000" type="button">1000x</button>
+        </div>
+
+        <!-- Orbit Class Filter -->
+        <div class="btn-group" role="group" aria-label="Orbit Class Filter">
+          <button class="hud-btn active" data-orbit="ALL" type="button">All</button>
+          <button class="hud-btn" data-orbit="LEO" type="button">LEO</button>
+          <button class="hud-btn" data-orbit="MEO" type="button">MEO</button>
+          <button class="hud-btn" data-orbit="GEO" type="button">GEO</button>
+          <button class="hud-btn" data-orbit="HEO" type="button">HEO</button>
+        </div>
+      </div>
+
+      <!-- Orbit Layers, Satellite Toggles & Category Indicators -->
+      <div class="toggles-row">
+        <div class="check-group">
+          <label class="check-label">
+            <input id="chk-rings" type="checkbox" />
+            <span>Orbit zone layers</span>
+          </label>
+          <label class="check-label">
+            <input id="chk-iss-only" type="checkbox" checked />
+            <span>ISS only</span>
+          </label>
+          <label class="check-label">
+            <input id="chk-show-all" type="checkbox" />
+            <span>Show all satellites</span>
+          </label>
+          <label class="check-label">
+            <input id="chk-hide-others" type="checkbox" checked />
+            <span>Hide other satellites</span>
+          </label>
+          <label class="check-label">
+            <input id="chk-moon" type="checkbox" checked />
+            <span>Show Moon</span>
+          </label>
+        </div>
+
+        <div class="cat-group" aria-label="Satellite Category Toggles">
+          <label class="cat-chip" title="Toggle DEB and R/B objects">
+            <input id="chk-cat-debris" type="checkbox" />
+            <span class="cat-dot" style="background:#ef4444"></span>
+            <span>DEB / R/B</span>
+          </label>
+          <label class="cat-chip" title="Toggle Active satellites">
+            <input id="chk-cat-active" type="checkbox" />
+            <span class="cat-dot" style="background:#22d3ee"></span>
+            <span>Active</span>
+          </label>
+          <button id="btn-cat-iss" class="cat-chip is-iss active" type="button" title="Select and focus ISS">
+            <span class="cat-dot" style="background:#22ff66"></span>
+            <span>ISS</span>
+          </button>
+        </div>
+      </div>
+      <div class="ai-row" aria-label="AI Debris-Likeness Controls">
+        <div class="ai-color-wrap">
+          <span class="ai-row-label">Color by:</span>
+          <div class="btn-group" role="group" aria-label="Color Mode">
+            <button class="hud-btn active" data-colormode="type" type="button">Type</button>
+            <button id="btn-color-ai" class="hud-btn" data-colormode="ai" type="button" title="Color satellites by AI debris-likeness">AI debris-likeness</button>
+          </div>
+        </div>
+        <label class="check-label" title="Hide every named satellite except pred === 1">
+          <input id="chk-debris-like" type="checkbox" />
+          <span>Show only debris-like objects</span>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- Transient Data / Status Notice -->
+  <div id="status-notice" role="status" aria-live="polite"></div>
+
+  <!-- Legend & Attribution -->
+  <aside id="legend-panel" aria-label="Satellite Color Legend">
+    <div id="legend-type-items" class="legend-items">
+      <span class="legend-item"><span class="legend-swatch" style="background:#22d3ee"></span>Active (PAY)</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>DEB</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#f97316"></span>Rocket Body (R/B)</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#22ff66"></span>Selected / Orbit</span>
+    </div>
+    <div id="legend-ai-items" class="legend-items" hidden>
+      <span class="legend-item"><span class="legend-swatch" style="background:#22c55e"></span>active-like</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#eab308"></span>uncertain</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#ef4444"></span>debris-like</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#64748b"></span>no result</span>
+      <span class="legend-item"><span class="legend-swatch" style="background:#22ff66"></span>selected</span>
+    </div>
+    <div class="credit-line">
+      <span>Orbit data: Static LEO dataset</span>
+      <span id="mobile-count"></span>
+    </div>
+  </aside>
+
+  <!-- Selected Satellite Telemetry Panel -->
+  <section id="info-panel" aria-label="Selected Satellite Details" aria-hidden="true">
+    <div class="info-header">
+      <div class="info-title-block">
+        <h2 id="info-name">--</h2>
+        <div id="info-sub">NORAD -- · -- · --</div>
+      </div>
+      <button id="info-close" type="button" aria-label="Close satellite info">&times;</button>
+    </div>
+    <div class="info-grid">
+      <div class="info-cell">
+        <span class="info-label">Altitude</span>
+        <span id="info-alt" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Speed</span>
+        <span id="info-speed" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Latitude</span>
+        <span id="info-lat" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Longitude</span>
+        <span id="info-lon" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Inclination</span>
+        <span id="info-inc" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Eccentricity</span>
+        <span id="info-ecc" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Period</span>
+        <span id="info-period" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Apogee / Perigee</span>
+        <span id="info-apsis" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Orbit Class</span>
+        <span id="info-class" class="info-val">--</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-label">Data Epoch Age</span>
+        <span id="info-epoch" class="info-val">--</span>
+      </div>
+    </div>
+    <div class="info-ml-block">
+      <div class="info-ml-row">
+        <span class="info-label">Debris-likeness</span>
+        <span id="info-ml-val" class="info-val">n/a</span>
+      </div>
+      <div id="info-dataset-row" class="info-ml-row" hidden>
+        <span class="info-label">Dataset label</span>
+        <span id="info-dataset-val" class="info-val">--</span>
+      </div>
+      <div id="info-ml-note" class="info-ml-note" hidden></div>
+      <div class="info-ml-disclaimer">AI model: HistGB trained on active satellites vs debris from 3 major breakup events (FY-1C, Cosmos-2251, Iridium-33) plus 2 Cosmos-1408 objects. It shows debris-likeness (orbit similarity), not confirmed debris. Valid for LEO only.</div>
+    </div>
+  </section>
+
+  <!-- Data Table Modal -->
+  <div id="data-table-modal" class="hud-modal" role="dialog" aria-modal="true" aria-labelledby="table-modal-title" aria-hidden="true">
+    <div class="hud-modal-card hud-modal-wide">
+      <div class="hud-modal-head">
+        <div>
+          <h2 id="table-modal-title">Satellite Catalog Data Table</h2>
+          <div id="table-modal-sub" class="hud-modal-sub">0 objects</div>
+        </div>
+        <button id="table-modal-close" class="hud-modal-close" type="button" aria-label="Close data table">&times;</button>
+      </div>
+      <div class="table-filter-bar">
+        <input id="table-filter-input" type="text" placeholder="Filter by name, NORAD, orbit class, type..." autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="table-scroll">
+        <table id="sat-data-table">
+          <thead>
+            <tr>
+              <th data-sort="name">Name <span class="sort-ind"></span></th>
+              <th data-sort="norad">NORAD <span class="sort-ind"></span></th>
+              <th data-sort="type">Type <span class="sort-ind"></span></th>
+              <th data-sort="orbit">Orbit <span class="sort-ind"></span></th>
+              <th data-sort="inc">Inc <span class="sort-ind"></span></th>
+              <th data-sort="period">Period <span class="sort-ind"></span></th>
+              <th data-sort="apsis">Apogee / Perigee <span class="sort-ind"></span></th>
+              <th data-sort="p_debris">P_DEBRIS <span class="sort-ind"></span></th>
+              <th data-sort="pred">PRED <span class="sort-ind"></span></th>
+              <th data-sort="status">STATUS <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="sat-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Satellite Modal -->
+  <div id="add-sat-modal" class="hud-modal" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" aria-hidden="true">
+    <div class="hud-modal-card">
+      <div class="hud-modal-head">
+        <div>
+          <h2 id="add-modal-title">Add Custom Satellite</h2>
+          <div class="hud-modal-sub">Enter orbital parameters or paste 2-line TLE</div>
+        </div>
+        <button id="add-modal-close" class="hud-modal-close" type="button" aria-label="Close add satellite">&times;</button>
+      </div>
+      <form id="add-sat-form" class="add-sat-form">
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Satellite Name</span>
+            <input id="add-name" type="text" value="CUSTOM-SAT-1" required />
+          </label>
+          <label class="form-field">
+            <span>Type</span>
+            <select id="add-type">
+              <option value="PAY">Active (Payload)</option>
+              <option value="DEB">DEB (Fragment)</option>
+              <option value="R/B">Rocket Body (R/B)</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>Altitude (km)</span>
+            <input id="add-alt" type="number" min="160" max="50000" step="10" value="550" required />
+          </label>
+          <label class="form-field">
+            <span>Inclination (deg)</span>
+            <input id="add-inc" type="number" min="0" max="180" step="0.1" value="53.0" required />
+          </label>
+          <label class="form-field">
+            <span>RAAN (deg)</span>
+            <input id="add-raan" type="number" min="0" max="360" step="1" value="120" required />
+          </label>
+          <label class="form-field">
+            <span>Eccentricity</span>
+            <input id="add-ecc" type="number" min="0" max="0.85" step="0.001" value="0.001" required />
+          </label>
+        </div>
+        <label class="form-field">
+          <span>Optional TLE Line 1 (overrides parameters above)</span>
+          <input id="add-tle1" type="text" placeholder="1 99001U 25001A   25340.50000000 ..." />
+        </label>
+        <label class="form-field">
+          <span>Optional TLE Line 2</span>
+          <input id="add-tle2" type="text" placeholder="2 99001  53.0000 120.0000 0010000 ..." />
+        </label>
+        <div class="form-actions">
+          <button id="add-sat-cancel" class="hud-btn action-btn" type="button">Cancel</button>
+          <button id="add-sat-submit" class="hud-btn active action-btn" type="submit">Add to Tracker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/4.1.3/satellite.min.js"></script>
+
+  <!-- Static AI Predictions Module -->
+  <script type="module">
+    import { DEBRIS_META, DEBRIS_PREDICTIONS } from './src/data/debrisPredictions.ts';
+    window.DEBRIS_META = DEBRIS_META;
+    window.DEBRIS_PREDICTIONS = DEBRIS_PREDICTIONS;
+  </script>
+
+  <!-- Application Scripts (dependency order) -->
+  <script src="data/fallback.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/sun.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ml.js"></script>
+  <script src="js/earth.js"></script>
+  <script src="js/moon.js"></script>
+  <script src="js/solar.js"></script>
+  <script src="js/orbits.js"></script>
+  <script src="js/satellites.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

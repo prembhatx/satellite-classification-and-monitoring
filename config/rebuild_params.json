@@ -1,0 +1,8 @@
+{
+  "re_km": 6378.137,
+  "log_variant": "log10(|b|+1e-9)",
+  "calibrated": true,
+  "match_frac": 1.0,
+  "n_common": 19610,
+  "bad_cols": []
+}

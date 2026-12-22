@@ -1,0 +1,51 @@
+{
+  "label": "1 = debris, 0 = active. Taken from SATCAT OBJECT_TYPE. SOURCE_GROUP ACTIVE -> 0, every *-debris group -> 1.",
+  "never_use_as_feature": [
+    "OBJECT_TYPE",
+    "OBJECT_NAME"
+  ],
+  "label_counts": {
+    "0": 16929,
+    "1": 2681
+  },
+  "counts_by_group_and_label": {
+    "active": {
+      "0": 16929
+    },
+    "cosmos-1408-debris": {
+      "1": 2
+    },
+    "cosmos-2251-debris": {
+      "1": 581
+    },
+    "fengyun-1c-debris": {
+      "1": 1991
+    },
+    "iridium-33-debris": {
+      "1": 107
+    }
+  },
+  "breakup_mapping": {
+    "fengyun-1c-debris": {
+      "event": "Fengyun-1C",
+      "type": "Chinese ASAT test",
+      "date": "2007-01-11"
+    },
+    "cosmos-2251-debris": {
+      "event": "Cosmos 2251",
+      "type": "Collision with Iridium 33",
+      "date": "2009-02-10"
+    },
+    "iridium-33-debris": {
+      "event": "Iridium 33",
+      "type": "Collision with Cosmos 2251",
+      "date": "2009-02-10"
+    },
+    "cosmos-1408-debris": {
+      "event": "Cosmos 1408",
+      "type": "Russian ASAT test",
+      "date": "2021-11-15"
+    }
+  },
+  "caveat": "Debris class = these breakup events only. Cosmos-1408 has 2 rows, never held out."
+}

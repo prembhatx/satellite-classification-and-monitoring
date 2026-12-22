@@ -1,0 +1,56 @@
+{
+  "snapshot_ist": "2026-12-07 20:34 IST",
+  "source": "CelesTrak GP CSV + SATCAT CSV, merged on NORAD_CAT_ID",
+  "files": [
+    {
+      "file": "satcat_active.csv",
+      "bytes": 1549796,
+      "file_mtime_in_colab": "2026-12-07 20:30 IST"
+    },
+    {
+      "file": "gp_cosmos-1408-debris.csv",
+      "bytes": 546,
+      "file_mtime_in_colab": "2026-12-07 20:30 IST"
+    },
+    {
+      "file": "gp_cosmos-2251-debris.csv",
+      "bytes": 90319,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    },
+    {
+      "file": "satcat_cosmos-2251-debris.csv",
+      "bytes": 178175,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    },
+    {
+      "file": "gp_active.csv",
+      "bytes": 2557497,
+      "file_mtime_in_colab": "2026-12-07 20:30 IST"
+    },
+    {
+      "file": "satcat_fengyun-1c-debris.csv",
+      "bytes": 354134,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    },
+    {
+      "file": "gp_iridium-33-debris.csv",
+      "bytes": 16819,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    },
+    {
+      "file": "gp_fengyun-1c-debris.csv",
+      "bytes": 304839,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    },
+    {
+      "file": "satcat_cosmos-1408-debris.csv",
+      "bytes": 183861,
+      "file_mtime_in_colab": "2026-12-07 20:30 IST"
+    },
+    {
+      "file": "satcat_iridium-33-debris.csv",
+      "bytes": 67802,
+      "file_mtime_in_colab": "2026-12-07 20:31 IST"
+    }
+  ]
+}

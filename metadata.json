@@ -1,0 +1,6 @@
+{
+  "name": "Satellite Tracker",
+  "description": "Interactive 3D orbital tracker with live CelesTrak SGP4 propagation, realistic day/night Earth, Moon, and Solar System views.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

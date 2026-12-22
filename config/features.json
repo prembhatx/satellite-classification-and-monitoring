@@ -1,0 +1,35 @@
+{
+  "feature_order": [
+    "PERIGEE_KM",
+    "APOGEE_KM",
+    "ECCENTRICITY",
+    "MEAN_MOTION",
+    "BSTAR",
+    "MEAN_MOTION_DOT",
+    "ALT_MEAN_KM",
+    "ALT_SPREAD_KM",
+    "LOG_ABS_BSTAR"
+  ],
+  "dtypes": {
+    "PERIGEE_KM": "float64",
+    "APOGEE_KM": "float64",
+    "ECCENTRICITY": "float64",
+    "MEAN_MOTION": "float64",
+    "BSTAR": "float64",
+    "MEAN_MOTION_DOT": "float64",
+    "ALT_MEAN_KM": "float64",
+    "ALT_SPREAD_KM": "float64",
+    "LOG_ABS_BSTAR": "float64"
+  },
+  "excluded": {
+    "INCLINATION": "Memorised breakup fingerprint. With it LOBO F1 collapsed (HistGB 0.272 vs 0.816 without). Each breakup sits in a narrow inclination band, so the model learned event identity, not debris.",
+    "PERIOD_MIN": "Redundant with MEAN_MOTION.",
+    "SEMI_MAJOR_KM": "Redundant with MEAN_MOTION.",
+    "RAAN": "Leak risk (epoch/event-specific).",
+    "ARG_OF_PERICENTER": "Leak risk (epoch/event-specific).",
+    "MEAN_ANOMALY": "Leak risk (epoch/event-specific).",
+    "OBJECT_TYPE": "Defines the label. Leakage.",
+    "OBJECT_NAME": "Reveals the label. Leakage."
+  },
+  "nan_policy": "HistGB accepts NaN natively. LogReg fails on NaN: impute with impute_medians in the bundle first."
+}
